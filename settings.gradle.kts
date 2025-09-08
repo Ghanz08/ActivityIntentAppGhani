@@ -19,6 +19,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Inten App"
+rootProject.name = "IntentAppGhani"
 include(":app")
  

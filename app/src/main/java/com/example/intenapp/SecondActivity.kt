@@ -3,6 +3,7 @@ package com.example.intenapp
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -13,18 +14,25 @@ import com.example.intenapp.databinding.ActivitySecondBinding
 class SecondActivity : AppCompatActivity() {
 
     lateinit var binding: ActivitySecondBinding
+    
+    private var userName: String = ""
+    private var userProfession: String = ""
+    private var userEmail: String = ""
+    private var userAddress: String = ""
 
-    val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            result -> // Memeriksa result code
+    // Activity Result Launcher untuk menerima data dari InputAddressActivity
+    val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            // Mengambil data Intent
             val data = result.data
-
-            // Mendapatkan alamat dari data Intent
-            val address = data?.getStringExtra(MainActivity.EXTRA_ADDRESS)
-
-            // Menetapkan teks di TextView
-            binding.txtAddress.text = "Alamat: $address"
+            val newAddress = data?.getStringExtra(MainActivity.EXTRA_ADDRESS)
+            
+            if (!newAddress.isNullOrEmpty()) {
+                userAddress = newAddress
+                updateAddressDisplay(newAddress)
+                Toast.makeText(this, "Alamat berhasil diperbarui!", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            Toast.makeText(this, "Alamat tidak diperbarui", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -35,19 +43,70 @@ class SecondActivity : AppCompatActivity() {
         binding = ActivitySecondBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        var name = intent.getStringExtra(MainActivity.EXTRA_NAME)
-        var address = intent.getStringExtra(MainActivity.EXTRA_ADDRESS)
+        // Handle window insets for edge-to-edge display
+        ViewCompat.setOnApplyWindowInsetsListener(binding.main) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
 
-        // simulasi
-        // Second -> Third (input data) -> Third kembali ke Second dengan result -> tampilkan di Second
-
+        retrieveDataFromIntent()
+        setupUI()
+        setupClickListeners()
+    }
+    
+    private fun retrieveDataFromIntent() {
+        // Mengambil data yang dikirim dari MainActivity
+        userName = intent.getStringExtra(MainActivity.EXTRA_NAME) ?: "User"
+        userProfession = intent.getStringExtra(MainActivity.EXTRA_PROFESSION) ?: "Unknown"
+        userEmail = intent.getStringExtra(MainActivity.EXTRA_EMAIL) ?: "No email"
+        userAddress = intent.getStringExtra(MainActivity.EXTRA_ADDRESS) ?: "Alamat belum dilengkapi"
+    }
+    
+    private fun setupUI() {
         with(binding) {
-            txtName.text = "Welcome to Second Activity, ${name}"
-            txtAddress.text = "Alamat belum dilengkapi."
+            // Update UI dengan data yang diterima
+            txtName.text = "Selamat datang, $userName!"
+            txtProfession.text = userProfession
+            txtEmail.text = userEmail
+            updateAddressDisplay(userAddress)
+        }
+    }
+    
+    private fun updateAddressDisplay(address: String) {
+        binding.txtAddress.text = if (address == "Alamat belum dilengkapi" || address.isEmpty()) {
+            "Alamat belum dilengkapi"
+        } else {
+            address
+        }
+        
+        // Update text color based on address status
+        binding.txtAddress.setTextColor(
+            if (address == "Alamat belum dilengkapi" || address.isEmpty()) {
+                getColor(R.color.warning)
+            } else {
+                getColor(R.color.success)
+            }
+        )
+    }
+    
+    private fun setupClickListeners() {
+        with(binding) {
             btnToThirdActivity.setOnClickListener {
-                val intenToInputAddress = Intent(this@SecondActivity, InputAddressActivity::class.java)
-                launcher.launch(intenToInputAddress)
+                navigateToInputAddressActivity()
+            }
+            
+            btnBack.setOnClickListener {
+                finish() // Kembali ke MainActivity
             }
         }
+    }
+    
+    private fun navigateToInputAddressActivity() {
+        val intentToInputAddress = Intent(this@SecondActivity, InputAddressActivity::class.java)
+        // Kirim data current address jika ada
+        intentToInputAddress.putExtra("current_address", userAddress)
+        intentToInputAddress.putExtra("user_name", userName)
+        launcher.launch(intentToInputAddress)
     }
 }
